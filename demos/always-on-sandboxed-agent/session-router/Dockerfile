@@ -4,6 +4,10 @@ FROM python:3.13-slim
 ARG TARGETARCH=amd64
 ARG KUBECTL_VERSION=v1.32.2
 ARG SUBSTRATE_VERSION=v1.0.0
+# Optional: set AX_BINARY_URL (and optional AX_BINARY_SHA256) to bake the `ax`
+# CLI into the image for CONTROLLER=ax mode.
+ARG AX_BINARY_URL=""
+ARG AX_BINARY_SHA256=""
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl \
@@ -29,6 +33,16 @@ RUN set -eux; \
     echo "${EXPECTED}  /usr/local/bin/kubectl-ate" | sha256sum -c -; \
     chmod 0755 /usr/local/bin/kubectl-ate; \
     rm -f /tmp/kubectl-ate.sha256
+
+# Optionally install the `ax` CLI when AX_BINARY_URL is provided.
+RUN set -eux; \
+    if [ -n "${AX_BINARY_URL}" ]; then \
+      curl -fsSL -o /usr/local/bin/ax "${AX_BINARY_URL}"; \
+      if [ -n "${AX_BINARY_SHA256}" ]; then \
+        echo "${AX_BINARY_SHA256}  /usr/local/bin/ax" | sha256sum -c -; \
+      fi; \
+      chmod 0755 /usr/local/bin/ax; \
+    fi
 
 WORKDIR /app
 
